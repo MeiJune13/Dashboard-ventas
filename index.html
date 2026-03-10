@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="es" translate="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- translate="no" evita que el navegador duplique textos al intentar traducir la página -->
+    <meta name="google" content="notranslate">
+    <title>Dashboard Ejecutivo de Ventas - Super</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Lato', sans-serif !important;
+            background-color: #ebf0f5; 
+            color: #1e293b;
+            padding: 20px 0 40px 0; 
+            -webkit-font-smoothing: antialiased; 
+            text-rendering: geometricPrecision;
+        }
+
+        /* ESTILOS DEL PANEL DE CONTROL - AHORA MÁS ANCHO Y GRANDE */
+        #admin-panel {
+            width: 1140px; margin: 0 auto 20px auto; background: #ffffff; padding: 28px;
+            border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 2px dashed #cbd5e1;
+        }
+        .admin-title { font-size: 20px; font-weight: 900; color: #42145f; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;}
+        .admin-desc { font-size: 14px; color: #64748b; margin-bottom: 20px; line-height: 1.4; }
+        .admin-grid { display: flex; gap: 20px; margin-bottom: 20px; }
+        .admin-col { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+        .admin-col label { font-size: 13px; font-weight: 900; color: #1e293b; text-transform: uppercase; }
+        .admin-textarea { width: 100%; height: 160px; padding: 12px; font-size: 12px; font-family: monospace; border: 1px solid #cbd5e1; border-radius: 8px; resize: vertical; background: #f8fafc; white-space: pre; overflow-x: auto;}
+        .admin-input { width: 100%; padding: 12px; font-size: 14px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; font-weight: bold; color: #42145f;}
+        .btn-update { background: #42145f; color: white; border: none; padding: 16px 28px; border-radius: 8px; font-weight: 900; cursor: pointer; display: block; width: 100%; font-size: 16px; transition: 0.2s;}
+        .btn-update:hover { background: #290c3d; }
+
+        /* CONTENEDOR PRINCIPAL DEL REPORTE - AMPLIADO A 1140px */
+        .container {
+            width: 1140px; margin: 0 auto; padding: 40px; background-color: #f8fafc; 
+            border-radius: 16px; display: flex; flex-direction: column; gap: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        }
+
+        .header-panel {
+            position: relative; overflow: hidden; background: linear-gradient(135deg, #42145f 0%, #200a33 100%);
+            border-radius: 16px; padding: 32px; color: white; box-shadow: 0 10px 25px -5px rgba(66, 20, 95, 0.15); 
+        }
+
+        .header-panel::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 5px;
+            background: linear-gradient(to right, #e5007e 0%, #00a4e4 100%);
+        }
+
+        .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; position: relative; z-index: 2; }
+        .header-title h1 { font-size: 32px; margin-bottom: 8px; font-weight: 900; letter-spacing: -0.5px; color: #ffffff;}
+        .header-title p { font-size: 16px; font-weight: 400; color: #cbd5e1; opacity: 0.9; margin: 0;}
+
+        .btn-download {
+            background-color: rgba(255, 255, 255, 0.1); color: white; border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 12px 24px; border-radius: 999px; font-family: 'Lato', sans-serif; font-weight: 700; font-size: 14px;
+            cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 8px; position: relative; z-index: 2;
+        }
+        .btn-download:hover { background-color: white; color: #42145f; }
+
+        .global-kpis {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+            background: linear-gradient(135deg, rgba(253, 3, 234, 0.15) 0%, rgba(69, 126, 253, 0.15) 50%, rgba(6, 241, 180, 0.15) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 24px 28px; position: relative; z-index: 2;
+        }
+        .kpi-item { display: flex; flex-direction: column; gap: 6px; border-right: 1px solid rgba(255, 255, 255, 0.15); padding-right: 16px;}
+        .kpi-item:last-child { border-right: none; padding-right: 0; }
+        .kpi-label { font-size: 12px; text-transform: uppercase; color: #e2e8f0; font-weight: 700; letter-spacing: 0.5px; }
+        .kpi-value { font-size: 40px; font-weight: 900; line-height: 1; color: white; }
+
+        .mid-section-wrapper { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+
+        .exec-card {
+            background: #ffffff; border-radius: 16px; padding: 28px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03); border: 1px solid rgba(0,0,0,0.02);
+        }
+        .exec-title { font-size: 16px; font-weight: 900; margin-bottom: 24px; color: #1e293b; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .comp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; position: relative; }
+        .comp-divider { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #f1f5f9; transform: translateX(-50%); }
+        .comp-card { display: flex; flex-direction: column; gap: 14px; }
+        .comp-card.sercom { padding-right: 16px; }
+        .comp-card.talking { padding-left: 16px; }
+        .comp-header { font-size: 15px; font-weight: 900; padding-bottom: 10px; border-bottom: 2px solid; text-align: center; text-transform: uppercase; letter-spacing: 1px;}
+        .comp-header.sercom { color: #42145f; border-color: #42145f; }
+        .comp-header.talking { color: #e5007e; border-color: #e5007e; }
+        .comp-stat-row { display: flex; justify-content: space-between; align-items: center; }
+        .comp-stat-label { font-size: 13px; color: #64748b; font-weight: 400; }
+        .comp-stat-val { font-size: 15px; font-weight: 700; color: #1e293b; }
+
+        .motives-list { display: flex; flex-direction: column; gap: 12px; }
+        .motive-item { display: flex; flex-direction: column; gap: 6px; }
+        .motive-header { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; color: #1e293b; }
+        .motive-bar-bg { width: 100%; height: 6px; background: #f1f5f9; border-radius: 999px; overflow: hidden;}
+        .motive-bar-fill { height: 100%; background: #42145f; border-radius: 999px;}
+
+        /* TABLAS LADO A LADO CLÁSICAS */
+        .tables-section { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+        .team-table-card { background: #ffffff; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); border: 1px solid rgba(0,0,0,0.02); overflow: hidden; }
+        .team-table-header { padding: 16px 14px; font-size: 15px; font-weight: 900; color: white; text-transform: uppercase; letter-spacing: 1px; text-align: center; }
+        .team-table-header.sercom { background: #42145f; }
+        .team-table-header.talking { background: #e5007e; }
+        .data-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 14px; } 
+        .data-table th { background: #f8fafc; color: #64748b; padding: 14px 8px; font-weight: 900; text-transform: uppercase; font-size: 12px; border-bottom: 2px solid #e2e8f0; letter-spacing: 0.5px;}
+        .data-table th:first-child { text-align: left; padding-left: 16px; }
+        .data-table td { padding: 12px 8px; border-bottom: 1px solid #f1f5f9; color: #1e293b; font-weight: 700; }
+        .data-table td:first-child { text-align: left; font-weight: 900; display: flex; align-items: center; gap: 8px; padding-left: 16px; }
+        .data-table tr:hover td { background-color: #f8fafc; }
+        
+        .sph-text { font-weight: 900; font-size: 16px; }
+        .sph-text.ok { color: #10b981; }
+        .sph-text.warn { color: #f59e0b; }
+        .sph-text.crit { color: #ef4444; }
+        .sph-text.neutral { color: #64748b; }
+
+        /* EL PODIO MINIMALISTA */
+        .simple-podium { display: flex; gap: 20px; margin-bottom: 20px; }
+        .sp-card { 
+            flex: 1; background: #ffffff; border: 1px solid #f1f5f9; 
+            border-radius: 14px; padding: 18px 24px; display: flex; align-items: center; gap: 18px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.02);
+        }
+        .sp-rank { font-size: 32px; font-weight: 900; color: #64748b; min-width: 44px; text-align: center; }
+        .sp-info { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+        .sp-name { font-size: 17px; font-weight: 900; color: #1e293b; display: flex; align-items: center; gap: 8px;}
+        .sp-metrics { display: flex; gap: 20px; font-size: 13px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px;}
+        .sp-metrics span strong { color: #1e293b; font-size: 15px;}
+
+        /* ESTILOS DE AUDITORÍA Y TARJETAS */
+        .ranking-wrapper { display: flex; flex-direction: column; gap: 16px;}
+        .zone-header { display: flex; justify-content: space-between; align-items: center; padding: 0 0 10px 0; margin-bottom: 6px; border-bottom: 2px solid; background: transparent; }
+        .zone-header h3 { font-size: 16px; font-weight: 900; margin: 0; text-transform: uppercase; letter-spacing: 0.5px; color: #1e293b; display: flex; align-items: center; gap: 8px; }
+        .zone-count { font-size: 13px; font-weight: 700; color: #64748b; }
+        
+        .zone-warn { border-bottom-color: #f59e0b; }
+        .zone-crit { border-bottom-color: #ef4444; }
+
+        .ranking-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: stretch; }
+
+        .agent-card {
+            background: #ffffff; border-radius: 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); 
+            border: 1px solid rgba(0,0,0,0.02); padding: 18px; 
+            display: flex; flex-direction: column; gap: 12px;
+            height: 100%; overflow: hidden;
+        }
+        
+        .ac-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #f1f5f9; }
+        .ac-id { display: flex; gap: 10px; align-items: center; }
+        .ac-avatar { width: 36px; height: 36px; border-radius: 8px; background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); color: #42145f; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px; position: relative; border: 1px solid #e2e8f0;}
+        
+        .tag-team { font-size: 10px; padding: 4px 8px; border-radius: 999px; font-weight: 800; letter-spacing: 0.5px; margin-left: 6px; display: inline-block;}
+        .tag-sercom { color: #42145f; background: rgba(66, 20, 95, 0.06); }
+        .tag-talking { color: #e5007e; background: rgba(229, 0, 126, 0.06); }
+        .tag-nuevo { background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; }
+
+        .ac-name-box { display: flex; flex-direction: column; gap: 0px;}
+        .ac-name { font-size: 15px; font-weight: 900; color: #1e293b; display: flex; align-items: center;}
+        
+        .ac-audit { display: flex; flex-direction: column; gap: 6px; font-size: 11px; color: #64748b; flex-shrink: 0; margin-top: 4px;}
+        
+        .ac-chan-bar { height: 6px; width: 100%; display: flex; border-radius: 999px; overflow: hidden; background: #e2e8f0; margin-top: 4px; }
+        .ac-chan-in { background: #00a4e4; height: 100%; } 
+        .ac-chan-rs { background: #e5007e; height: 100%; }
+
+        .ac-alerts { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+        .ac-alert { background: #fef2f2; color: #ef4444; padding: 8px 10px; font-size: 11px; font-weight: 800; border-radius: 6px; display: flex; align-items: center; gap: 6px; width: 100%; line-height: 1.2; box-sizing: border-box; }
+        .ac-alert-ok { background: #f0fdf4; color: #10b981; padding: 8px 10px; font-size: 11px; font-weight: 800; border-radius: 6px; display: flex; align-items: center; gap: 6px; width: 100%; line-height: 1.2; box-sizing: border-box; }
+
+        .medal-badge { font-size: 11px; font-weight: 900; border-radius: 4px; padding: 3px 6px; margin-left:8px; border: 1px solid; }
+        .medal-1 { color: #92400e; background: #fef3c7; border-color: #fcd34d; }
+        .medal-2 { color: #475569; background: #f1f5f9; border-color: #cbd5e1; }
+        .medal-3 { color: #78350f; background: #ffedd5; border-color: #fdba74; }
+
+        .empty-state { text-align: center; padding: 80px 20px; color: #64748b; background: #ffffff; border-radius: 16px; border: 2px dashed #cbd5e1; margin-top: 20px;}
+        .empty-state svg { width: 64px; height: 64px; color: #cbd5e1; margin-bottom: 20px; }
+        .empty-state h3 { font-size: 20px; color: #1e293b; margin-bottom: 10px; font-weight: 900;}
+        .empty-state p { font-size: 15px; }
+
+        /* PAGINACIÓN - Animación eliminada para evitar fotos borrosas */
+        .report-pagination { display: flex; justify-content: center; gap: 20px; margin-top: 30px; padding-top: 20px; border-top: 2px dashed #cbd5e1; }
+        .btn-page { background-color: #ffffff; color: #42145f; border: 2px solid #42145f; padding: 14px 32px; border-radius: 8px; font-family: 'Lato', sans-serif; font-weight: 900; font-size: 16px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 10px; }
+        .btn-page:hover { background-color: #42145f; color: white; }
+        
+        .page-content { display: none; }
+        .page-content.active { display: block; }
+
+    </style>
+</head>
+<body>
+
+    <div id="admin-panel">
+        <h2 class="admin-title">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+            Herramienta de Actualización (Formato Grande)
+        </h2>
+        <p class="admin-desc" style="color: #e5007e; font-weight: 700;">
+            REGLA DE ORO: Copiá tus datos INCLUYENDO la fila de títulos de Excel (Agente, Horas, SPH, etc.).<br>
+            <span style="color: #64748b; font-weight: 400;">Tamaño aumentado un 30% para máxima claridad al enviar por correo.</span>
+        </p>
+
+        <div class="admin-grid">
+            <div class="admin-col">
+                <label>📋 Asesores SERCOM</label>
+                <textarea id="input-sercom" class="admin-textarea" placeholder="Pegar aquí (TÍTULOS + DATOS) de SERCOM..."></textarea>
+            </div>
+            <div class="admin-col">
+                <label>📋 Asesores TALKING</label>
+                <textarea id="input-talking" class="admin-textarea" placeholder="Pegar aquí (TÍTULOS + DATOS) de TALKING..."></textarea>
+            </div>
+        </div>
+
+        <div class="admin-grid" style="margin-bottom: 20px;">
+            <div class="admin-col">
+                <label style="color: #e5007e;">📊 Fila de TOTAL GENERAL (SERCOM+TALKING)</label>
+                <textarea id="input-totales" class="admin-textarea" style="height: 50px; border-color: #e5007e; font-size: 13px;" placeholder="Pegar aquí la última fila de tu Excel que dice 'Total' para que los KPIs principales sean exactos..."></textarea>
+            </div>
+        </div>
+
+        <div class="admin-grid">
+            <div class="admin-col" style="flex: 0.3;">
+                <label>📉 Total Canc.</label>
+                <input type="number" id="input-canc-total" class="admin-input" placeholder="Ej: 163">
+            </div>
+            <div class="admin-col" style="flex: 1;">
+                <label>🌱 Asesores Nuevos</label>
+                <input type="text" id="input-nuevos" class="admin-input" placeholder="Ej: Natalia Silva" value="Natalia Silva">
+                <span style="font-size: 11px; color: #888; margin-top: 4px;">Separar por coma. Se excluirán del ranking crítico.</span>
+            </div>
+            <div class="admin-col" style="flex: 1.5;">
+                <label>📝 Top Motivos (Pegar de Excel)</label>
+                <textarea id="input-motivos" class="admin-textarea" style="height: 70px; font-size: 12px;" placeholder="Ejemplo:&#10;No lo quiere, económico	65&#10;No confirma la venta	42"></textarea>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 16px;">
+            <button id="btn-update" class="btn-update">✨ Procesar Datos y Generar Reporte</button>
+            <button id="btn-save" class="btn-update" style="background: #10b981; width: auto; padding: 16px 28px;">💾 Guardar Sesión</button>
+            <button id="btn-clear" class="btn-update" style="background: #ef4444; width: auto; padding: 16px 28px;">🗑️ Limpiar Cajas</button>
+        </div>
+    </div>
+
+    <div class="container" id="report-container">
+        
+        <header class="header-panel">
+            <div class="header-top">
+                <div class="header-title">
+                    <h1 id="main-title" style="color: white; margin: 0 0 4px 0;">Reporte de Ventas y Calidad</h1>
+                    <p id="report-date" style="color: #cbd5e1;">📅 Procesando...</p>
+                </div>
+                <button id="btn-download" class="btn-download" data-html2canvas-ignore="true">
+                    📸 Descargar esta página
+                </button>
+            </div>
+            <!-- Contenedor de KPIs -->
+            <div class="global-kpis" id="global-kpis-container">
+                <div class="kpi-item"><div class="kpi-label">SPH Grupal</div><div class="kpi-value">-</div></div>
+                <div class="kpi-item"><div class="kpi-label">Ventas Concretadas</div><div class="kpi-value">-</div></div>
+                <div class="kpi-item"><div class="kpi-label">Preventas Totales</div><div class="kpi-value">-</div></div>
+                <div class="kpi-item"><div class="kpi-label">% Cancelaciones</div><div class="kpi-value">-</div></div>
+            </div>
+        </header>
+
+        <div id="dynamic-content-area">
+            <div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+                <h3>Generando reporte...</h3>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let ALL_AGENTS = [];
+
+        function cleanInt(val) {
+            if (val === undefined || val === null) return 0;
+            let s = val.toString().trim();
+            if (s === '-' || s === '') return 0;
+            let num = parseInt(s.replace(/[%. ,\s]/g, ''));
+            return isNaN(num) ? 0 : num;
+        }
+
+        function cleanFloat(val) {
+            if (val === undefined || val === null) return 0;
+            let s = val.toString().trim().replace(',', '.');
+            if (s === '-' || s === '') return 0;
+            let parts = s.split('.');
+            if (parts.length > 2) s = parts.slice(0, -1).join('') + '.' + parts.slice(-1);
+            let num = parseFloat(s);
+            return isNaN(num) ? 0 : num;
+        }
+
+        function parseExcelText(text, teamName) {
+            if(!text.trim()) return [];
+            const lines = text.trim().split('\n');
+            let parsedAgents = [];
+
+            let c = { hs: 1, sph: 2, prev: 4, venta: 5, canc: 6, casosSG: 8, convSG: 9, convLeads: 11, convIn: 12, acum: 13, in: 14, rrss: 15, cancMC: 16 };
+
+            const firstLine = lines[0].toLowerCase();
+            if (firstLine.includes('agente') || firstLine.includes('nombre') || firstLine.includes('asesor')) {
+                const headers = firstLine.replace(/\r/g, '').split('\t');
+                headers.forEach((h, i) => {
+                    let t = h.trim();
+                    if (t.includes('hs') || t.includes('horas')) c.hs = i;
+                    if (t.includes('sph')) c.sph = i;
+                    if (t.includes('prev')) c.prev = i;
+                    if (t === 'venta' || t === 'ventas') c.venta = i;
+                    if (t === 'canc' || t.includes('canceladas')) c.canc = i;
+                    if (t.includes('casos sg') || t === 'sg') c.casosSG = i;
+                    if (t.includes('conv sg') || t.includes('sg conv')) c.convSG = i;
+                    if (t === 'leads' || t.includes('conv leads') || (t.includes('leads') && !t.includes('total'))) c.convLeads = i;
+                    if (t === 'in' || t.includes('conv in') || (t.includes('in') && !t.includes('total'))) c.convIn = i;
+                    if (t.includes('acum')) c.acum = i;
+                    if (t.includes('in (total)') || t.includes('total in') || (t.includes('in') && t.includes('tot')) || t === 'in') c.in = i;
+                    if (t.includes('rr.ss') || t.includes('rrss') || t.includes('sociales')) c.rrss = i;
+                    if (t.includes('mc') || t.includes('comercial')) {
+                        if (!t.includes('%')) c.cancMC = i; 
+                    }
+                });
+                lines.shift();
+            }
+
+            lines.forEach((line, index) => {
+                let cols = line.replace(/\r/g, '').split('\t');
+                if(cols.length < 3) return; 
+
+                const name = cols[0] ? cols[0].trim() : '';
+                if(!name || name.toLowerCase().includes('total') || name.toLowerCase().includes('promedio')) return;
+
+                const getVal = (idx) => (cols[idx] !== undefined && cols[idx].trim() !== '') ? cleanInt(cols[idx]) : 0;
+                
+                let convInVal = getVal(c.convIn);
+                let convLeadsVal = getVal(c.convLeads);
+                
+                let inTotal = getVal(c.in);
+                if (inTotal === 0 && cols.length <= c.in) inTotal = convInVal; 
+
+                let rrssTotal = getVal(c.rrss);
+                if (rrssTotal === 0 && cols.length <= c.rrss) rrssTotal = convLeadsVal;
+
+                parsedAgents.push({
+                    id: teamName + '_' + index,
+                    team: teamName,
+                    name: name,
+                    hs: cols[c.hs] ? cols[c.hs].trim() : '0:00',
+                    sph: cleanFloat(cols[c.sph]), 
+                    prev: getVal(c.prev),
+                    venta: getVal(c.venta),
+                    canc: getVal(c.canc),
+                    casosSG: getVal(c.casosSG),   
+                    convSG: getVal(c.convSG),    
+                    convLeads: convLeadsVal, 
+                    convIn: convInVal,    
+                    acum: getVal(c.acum), 
+                    in: inTotal,
+                    rrss: rrssTotal,
+                    cancCriticas: getVal(c.cancMC) 
+                });
+            });
+            return parsedAgents;
+        }
+
+        function calcTeamStats(agents) {
+            let tVenta = 0, tPrev = 0, tCanc = 0, convSG = 0, convLeads = 0, convIn = 0, tAcum = 0;
+            let totalDecimalHours = 0;
+            let totalMinutes = 0;
+
+            agents.forEach(a => {
+                tVenta += a.venta; tPrev += a.prev; tCanc += a.canc;
+                convSG += a.convSG; convLeads += a.convLeads; convIn += a.convIn;
+                tAcum += a.acum || 0; 
+                
+                const parts = a.hs.split(':');
+                if (parts.length >= 2) {
+                    totalMinutes += (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
+                } else {
+                    totalMinutes += cleanFloat(a.hs) * 60;
+                }
+            });
+
+            totalDecimalHours = totalMinutes / 60;
+            const sph = totalDecimalHours > 0 ? (tVenta / totalDecimalHours) : 0;
+            const pCanc = tPrev > 0 ? Math.round((tCanc / tPrev) * 100) : 0;
+
+            const fmtH = Math.floor(totalMinutes / 60);
+            const fmtM = Math.round(totalMinutes % 60).toString().padStart(2, '0');
+            const totalHsStr = `${fmtH}:${fmtM}`;
+
+            return { 
+                sph: sph, 
+                tVenta, tPrev, tCanc, pCanc, convSG, convLeads, convIn, tAcum,
+                totalHsStr
+            };
+        }
+
+        function generateTableHTML(teamName, agents, teamStats) {
+            const tableClass = teamName === 'SERCOM' ? 'sercom' : 'talking';
+            
+            let rowsHTML = agents.map((a, index) => {
+                const isInactive = a.hs === "0:00" || a.hs === "0" || a.hs === "";
+                const agentSph = a.sph || 0; 
+                
+                let sphColorClass = 'neutral';
+                let sphText = '-';
+                let medal = '';
+                
+                if (!isInactive) {
+                    sphText = agentSph.toFixed(1);
+                    sphColorClass = agentSph >= 2.0 ? 'ok' : (agentSph >= 1.4 ? 'warn' : 'crit');
+                    
+                    if (index === 0) medal = '<span class="medal-badge medal-1">1º</span>';
+                    else if (index === 1) medal = '<span class="medal-badge medal-2">2º</span>';
+                    else if (index === 2) medal = '<span class="medal-badge medal-3">3º</span>';
+                }
+
+                const cancPct = a.prev > 0 ? Math.round((a.canc / a.prev) * 100) : 0;
+                const cancStyle = cancPct > 12 ? 'color: #ef4444; font-weight: 900;' : 'color: #1e293b;';
+                const newIcon = a.isNew ? '<span style="font-size: 9px; font-weight: 900; color: #00a4e4; border: 1px solid #00a4e4; border-radius: 4px; padding: 2px 6px; margin-left:8px;">NUEVO</span>' : '';
+                const opacityStyle = isInactive ? 'opacity: 0.6;' : '';
+
+                return `
+                    <tr style="${opacityStyle}">
+                        <td>
+                            <div style="display:flex; flex-direction:column; gap:4px; justify-content: center;">
+                                <div style="display:flex; align-items:center; gap:4px; font-weight: 900; color: #1e293b;">
+                                    ${a.name}${newIcon}${medal}
+                                </div>
+                                <div style="font-size: 11px; color: #64748b; font-weight: 700; display:flex; align-items:center; gap:4px;">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                                    ${a.hs} hs
+                                </div>
+                            </div>
+                        </td>
+                        <td><span class="sph-text ${sphColorClass}">${sphText}</span></td>
+                        <td style="color: #1e293b;">${a.prev}</td>
+                        <td style="color: #1e293b;">${a.venta}</td>
+                        <td style="color: #1e293b;">${a.acum}</td>
+                        <td style="color: #1e293b;">${a.canc}</td>
+                        <td style="${cancStyle}">${cancPct}%</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const totalsRowHTML = `
+                <tr style="background-color: #e2e8f0; border-top: 2px solid #94a3b8;">
+                    <td style="justify-content: flex-start; text-transform: uppercase; color: #1e293b; font-weight: 900;">Total ${teamName}</td>
+                    <td style="font-weight: 900; color: #1e293b;">${teamStats.sph.toFixed(1)}</td>
+                    <td style="font-weight: 900; color: #1e293b;">${teamStats.tPrev}</td>
+                    <td style="font-weight: 900; color: #1e293b;">${teamStats.tVenta}</td>
+                    <td style="font-weight: 900; color: #1e293b;">${teamStats.tAcum}</td>
+                    <td style="font-weight: 900; color: #1e293b;">${teamStats.tCanc}</td>
+                    <td style="font-weight: 900; color: #1e293b;">${teamStats.pCanc}%</td>
+                </tr>
+            `;
+
+            return `
+                <div class="team-table-card">
+                    <div class="team-table-header ${tableClass}">${teamName}</div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Agente</th>
+                                <th>SPH</th>
+                                <th>Prev.</th>
+                                <th>Venta</th>
+                                <th>Acum.</th>
+                                <th>Canc.</th>
+                                <th>% Canc.</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rowsHTML}
+                            ${totalsRowHTML}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function renderDashboard() {
+            const dynamicArea = document.getElementById('dynamic-content-area');
+
+            if(ALL_AGENTS.length === 0) {
+                dynamicArea.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+                        <h3>Esperando datos...</h3>
+                        <p>Pegá la información en el panel de control de arriba y hacé clic en "Procesar Datos".</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const globalSortedAgents = [...ALL_AGENTS].sort((a,b) => b.sph - a.sph);
+
+            const sercomAgents = globalSortedAgents.filter(a => a.team === 'SERCOM');
+            const talkingAgents = globalSortedAgents.filter(a => a.team === 'TALKING');
+
+            const sStats = calcTeamStats(sercomAgents);
+            const tStats = calcTeamStats(talkingAgents);
+            const globalStats = calcTeamStats(ALL_AGENTS);
+
+            const totalesText = document.getElementById('input-totales').value.trim();
+            if (totalesText) {
+                const cols = totalesText.split('\t');
+                if (cols.length >= 6) {
+                    const offset = cols[0].toLowerCase().includes('total') ? 0 : -1;
+                    globalStats.sph = cleanFloat(cols[2 + offset]) || globalStats.sph;
+                    globalStats.tPrev = cleanInt(cols[4 + offset]) || globalStats.tPrev;
+                    globalStats.tVenta = cleanInt(cols[5 + offset]) || globalStats.tVenta;
+                    globalStats.canc = cleanInt(cols[6 + offset]) || globalStats.canc;
+                    globalStats.pCanc = cleanInt(cols[7 + offset]) || globalStats.pCanc;
+                }
+            }
+
+            const reportDate = new Date();
+            reportDate.setDate(reportDate.getDate() - 1); 
+            const monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+            document.getElementById('report-date').innerText = `📅 ${monthNames[reportDate.getMonth()]} - corte al ${reportDate.getDate()}`;
+
+            const alertColor = globalStats.pCanc > 12 ? '#fca5a5' : '#ffffff';
+            
+            document.getElementById('global-kpis-container').innerHTML = `
+                <div class="kpi-item">
+                    <div class="kpi-label">SPH Grupal</div>
+                    <div class="kpi-value">${globalStats.sph.toFixed(1)}</div>
+                </div>
+                <div class="kpi-item">
+                    <div class="kpi-label">Ventas Concretadas</div>
+                    <div class="kpi-value">${globalStats.tVenta}</div>
+                </div>
+                <div class="kpi-item">
+                    <div class="kpi-label">Preventas Totales</div>
+                    <div class="kpi-value">${globalStats.tPrev}</div>
+                </div>
+                <div class="kpi-item">
+                    <div class="kpi-label">% Cancelaciones</div>
+                    <div class="kpi-value" style="color: ${alertColor}">${globalStats.pCanc}%</div>
+                </div>
+            `;
+
+            let page1HTML = `
+                <div class="tables-section">
+                    ${generateTableHTML('SERCOM', sercomAgents, sStats)}
+                    ${generateTableHTML('TALKING', talkingAgents, tStats)}
+                </div>
+            `;
+
+            const activeAgents = globalSortedAgents.filter(a => a.hs !== "0:00" && a.hs !== "0" && a.hs !== "");
+            const regularAgents = activeAgents.filter(a => !a.isNew);
+            const top3Agents = regularAgents.slice(0, 3);
+
+            if (top3Agents.length > 0) {
+                page1HTML += `
+                    <div style="margin-top: 24px; margin-bottom: 12px;">
+                        <div class="zone-header">
+                            <h3 style="color: #42145f; display: flex; align-items: center; gap: 8px;">
+                                🏆 Top 3 General
+                            </h3>
+                        </div>
+                        <div class="simple-podium">
+                            ${top3Agents.map((a, i) => {
+                                const teamTagClass = a.team === 'SERCOM' ? 'tag-sercom' : 'tag-talking';
+                                let rankColor = i === 0 ? 'color: #d97706;' : (i === 1 ? 'color: #64748b;' : 'color: #b45309;');
+                                return `
+                                <div class="sp-card">
+                                    <div class="sp-rank" style="${rankColor}">${i+1}º</div>
+                                    <div class="sp-info">
+                                        <div class="sp-name" style="display: flex; align-items: center; gap: 8px; color: #1e293b;">
+                                            ${a.name.replace(/"/g, '&quot;')}
+                                            <span class="tag-team ${teamTagClass}" style="margin: 0;">${a.team}</span>
+                                        </div>
+                                        <div class="sp-metrics" style="color: #64748b;">
+                                            <span>SPH: <strong style="color: #1e293b;">${a.sph.toFixed(1)}</strong></span>
+                                            <span>Ventas: <strong style="color: #1e293b;">${a.venta}</strong></span>
+                                        </div>
+                                    </div>
+                                </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            const arrowUp = '<span style="color: #10b981; font-size: 11px; margin-left: 6px;">▲</span>';
+            const arrowDown = '<span style="color: #10b981; font-size: 11px; margin-left: 6px;">▼</span>';
+
+            const winVentasS = sStats.tVenta > tStats.tVenta ? arrowUp : '';
+            const winVentasT = tStats.tVenta > sStats.tVenta ? arrowUp : '';
+            const winSphS = sStats.sph > tStats.sph ? arrowUp : '';
+            const winSphT = tStats.sph > sStats.sph ? arrowUp : '';
+            const winCancS = sStats.pCanc < tStats.pCanc ? arrowDown : ''; 
+            const winCancT = tStats.pCanc < sStats.pCanc ? arrowDown : '';
+
+            const totalCancellations = parseInt(document.getElementById('input-canc-total').value) || globalStats.canc || 1; 
+            const motivesText = document.getElementById('input-motivos').value.trim();
+            let topMotivesData = [];
+            if(motivesText) {
+                motivesText.split('\n').forEach(line => {
+                    const cleanLine = line.trim();
+                    if (!cleanLine) return;
+                    
+                    let parts = cleanLine.split('\t');
+                    if (parts.length >= 2) {
+                        const count = parseInt(parts[parts.length - 1].replace(/\D/g, '')) || 0;
+                        const name = parts.slice(0, -1).join(' ').trim();
+                        topMotivesData.push({ name, count });
+                    } else {
+                        const match = cleanLine.match(/(.+?)\s+(\d+)$/);
+                        if (match) {
+                            topMotivesData.push({ name: match[1].trim(), count: parseInt(match[2], 10) });
+                        }
+                    }
+                });
+            }
+            if(topMotivesData.length === 0) topMotivesData = [{ name: 'Sin datos cargados', count: 0 }];
+
+            const maxMotiveCount = topMotivesData[0].count || 1; 
+            let motivesHTML = '';
+            topMotivesData.forEach(m => {
+                const pctReal = Math.round((m.count / totalCancellations) * 100);
+                const barWidth = Math.round((m.count / maxMotiveCount) * 100); 
+                motivesHTML += `
+                    <div class="motive-item">
+                        <div class="motive-header" style="color: #1e293b;"><span>${m.name}</span> <span>${m.count} (${pctReal}%)</span></div>
+                        <div class="motive-bar-bg"><div class="motive-bar-fill" style="width: ${barWidth}%"></div></div>
+                    </div>
+                `;
+            });
+
+            page1HTML += `
+                <div class="mid-section-wrapper" style="margin-top: 24px;">
+                    <section class="exec-card">
+                        <h2 class="exec-title" style="color: #1e293b;">Comparativa de Equipos</h2>
+                        <div class="comp-grid">
+                            <div class="comp-divider"></div>
+                            <div class="comp-card sercom">
+                                <div class="comp-header sercom" style="display:flex; flex-direction:column; align-items:center; gap:6px; color: #42145f;">
+                                    SERCOM
+                                    <div style="display:flex; align-items:center; gap:6px; font-size:12px; color:#64748b; font-weight:700; text-transform:none;">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                                        ${sStats.totalHsStr} hs
+                                    </div>
+                                </div>
+                                <div class="comp-stat-row"><span class="comp-stat-label">Eficiencia (SPH)</span><span class="comp-stat-val">${sStats.sph.toFixed(1)}${winSphS}</span></div>
+                                <div class="comp-stat-row"><span class="comp-stat-label">Ventas Concretadas</span><span class="comp-stat-val">${sStats.tVenta}${winVentasS}</span></div>
+                                <div class="comp-stat-row"><span class="comp-stat-label">Ventas Acum. Anterior</span><span class="comp-stat-val">${sStats.tAcum}</span></div>
+                                <div class="comp-stat-row"><span class="comp-stat-label">Calidad (% Canc)</span><span class="comp-stat-val">${sStats.pCanc}%${winCancS}</span></div>
+                                <div class="comp-stat-row"><span class="comp-stat-label">Conversión SG (Total)</span><span class="comp-stat-val">${sStats.convSG}</span></div>
+                                <div class="comp-stat-row"><span class="comp-stat-label" style="font-size:12px; padding-left:12px;">↳ Conv. Digital</span><span class="comp-stat-val">${sStats.convLeads}</span></div>
+                                <div class="comp-stat-row"><span class="comp-stat-label" style="font-size:12px; padding-left:12px;">↳ Conv. Telefónica</span><span class="comp-stat-val">${sStats.convIn}</span></div>
+                            </div>
+                            <div class="comp-card talking">
+                                <div class="comp-header talking" style="display:flex; flex-direction:column; align-items:center; gap:6px; color: #e5007e;">
+                                    TALKING
+                                    <div style="display:flex; align-items:center; gap:6px; font-size:12px; color:#64748b; font-weight:700; text-transform:none;">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                                        ${tStats.totalHsStr} hs
+                                    </div>
+                                </div>
+                                <div class="comp-stat-row"><span class="comp-stat-label">Eficiencia (SPH)</span><span class="comp-stat-val">${tStats.sph.toFixed(1)}${winSphT}</span></div>
+                                <div class="comp-stat-row"><span class="comp-stat-label">Ventas Concretadas</span><span class="comp-stat-val">${tStats.tVenta}${winVentasT}</span></div>
+                                <div class="comp-stat-row"><span class="comp-stat-label">Ventas Acum. Anterior</span><span class="comp-stat-val">${tStats.tAcum}</span></div>
+                                <div class="comp-stat-row"><span class="comp-stat-label">Calidad (% Canc)</span><span class="comp-stat-val">${tStats.pCanc}%${winCancT}</span></div>
+                                <div class="comp-stat-row"><span class="comp-stat-label">Conversión SG (Total)</span><span class="comp-stat-val">${tStats.convSG}</span></div>
+                                <div class="comp-stat-row"><span class="comp-stat-label" style="font-size:12px; padding-left:12px;">↳ Conv. Digital</span><span class="comp-stat-val">${tStats.convLeads}</span></div>
+                                <div class="comp-stat-row"><span class="comp-stat-label" style="font-size:12px; padding-left:12px;">↳ Conv. Telefónica</span><span class="comp-stat-val">${tStats.convIn}</span></div>
+                            </div>
+                        </div>
+                    </section>
+                    <section class="exec-card">
+                        <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px;">
+                            <h2 class="exec-title" style="margin-bottom: 0; color: #1e293b;">Top Motivos Canc.</h2>
+                            <span style="font-size: 13px; font-weight: 800; color: #64748b; background: rgba(0,0,0,0.04); padding: 6px 14px; border-radius: 999px;">Total: ${totalCancellations}</span>
+                        </div>
+                        <div class="motives-list">
+                            ${motivesHTML}
+                        </div>
+                    </section>
+                </div>
+            `;
+
+            let page2HTML = '';
+
+            globalSortedAgents.forEach(agent => {
+                let alerts = '';
+                let hasAlert = false;
+                
+                const maxPreventasPosibles = agent.convSG * 2;
+                const agentPctCanc = agent.prev > 0 ? Math.round((agent.canc / agent.prev) * 100) : 0;
+
+                if (agent.prev > maxPreventasPosibles && maxPreventasPosibles > 0) {
+                    alerts += `<div class="ac-alert"><span>⚠️</span> <span>Tags: ${agent.prev} prev. > máx. lógico (${maxPreventasPosibles})</span></div>`;
+                    hasAlert = true;
+                }
+                
+                if (agent.convIn > agent.in) {
+                    alerts += `<div class="ac-alert"><span>⚠️</span> <span>Desvío Telefónico: ${agent.convIn} conv. > ${agent.in} casos</span></div>`;
+                    hasAlert = true;
+                }
+                
+                if (agent.convLeads > agent.rrss) {
+                    alerts += `<div class="ac-alert"><span>⚠️</span> <span>Desvío Digital: ${agent.convLeads} conv. > ${agent.rrss} casos</span></div>`;
+                    hasAlert = true;
+                }
+                
+                if (agent.cancCriticas > 0) {
+                    const pctMC = agent.canc > 0 ? Math.round((agent.cancCriticas / agent.canc) * 100) : 0;
+                    alerts += `<div class="ac-alert"><span>🛑</span> <span>Mot. Comer: ${agent.cancCriticas}/${agent.canc} (${pctMC}%)</span></div>`;
+                    hasAlert = true;
+                }
+
+                if (agentPctCanc >= 30 && agent.canc > 0) {
+                    alerts += `<div class="ac-alert"><span>⚠️</span> <span>Calidad: ${agentPctCanc}% de cancelación</span></div>`;
+                    hasAlert = true;
+                }
+
+                agent.alertsHTML = alerts;
+                agent.hasAlert = hasAlert;
+            });
+
+            const trainingAgents = activeAgents.filter(a => a.isNew);
+            const alertAgents = globalSortedAgents.filter(a => a.hasAlert);
+
+            function getCardHTML(agent) {
+                const totalCanales = (agent.in + agent.rrss) > 0 ? (agent.in + agent.rrss) : 1;
+                const pctIn = Math.min((agent.in / totalCanales) * 100, 100);
+                const pctRrss = Math.min((agent.rrss / totalCanales) * 100, 100);
+                
+                const teamTagClass = agent.team === 'SERCOM' ? 'tag-sercom' : 'tag-talking';
+                const newBadge = agent.isNew ? `<span class="tag-team tag-nuevo">NUEVO</span>` : '';
+
+                return `
+                    <div class="agent-card">
+                        <div class="ac-header">
+                            <div class="ac-id">
+                                <div class="ac-avatar">${agent.name.charAt(0)}</div>
+                                <div class="ac-name-box">
+                                    <div class="ac-name" title="${agent.name.replace(/"/g, '&quot;')}">${agent.name}${newBadge}</div>
+                                    <span class="tag-team ${teamTagClass}" style="margin-left:0; width:fit-content; margin-top:4px;">${agent.team}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ac-audit">
+                            <div style="display:flex; justify-content: space-between; font-size: 10px; font-weight:800; text-transform: uppercase;">
+                                <span style="color:#64748b">TOTAL SG: <strong style="color:#1e293b">${agent.casosSG}</strong></span>
+                                <span style="color:#64748b">CONV. SG: <strong style="color:#42145f">${agent.convSG}</strong></span>
+                            </div>
+                            <div style="display:flex; justify-content: space-between; font-size: 10px; font-weight:800; text-transform: uppercase; margin-top: 6px;">
+                                <span style="color:#00a4e4">TELEFÓNICO: ${agent.in}</span>
+                                <span style="color:#e5007e">DIGITAL: ${agent.rrss}</span>
+                            </div>
+                            <div class="ac-chan-bar">
+                                <div class="ac-chan-in" style="width: ${pctIn}%"></div>
+                                <div class="ac-chan-rs" style="width: ${pctRrss}%"></div>
+                            </div>
+                        </div>
+                        <div class="ac-alerts">
+                            ${agent.alertsHTML || `<div class="ac-alert-ok"><span>✅</span> <span>Sin desvíos detectados</span></div>`}
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (alertAgents.length > 0 || trainingAgents.length > 0) {
+                page2HTML += `<div class="ranking-wrapper">`;
+                
+                if (alertAgents.length > 0) {
+                    page2HTML += `
+                        <div class="zone-header zone-crit" style="border-bottom-color: #ef4444;">
+                            <h3 style="color: #ef4444; display: flex; align-items: center; gap: 8px;">⚠️ Aspectos de Mejora</h3>
+                            <span class="zone-count">${alertAgents.length} Asesores con desvíos</span>
+                        </div>
+                        <div class="ranking-grid">
+                            ${alertAgents.map(a => getCardHTML(a)).join('')}
+                        </div>
+                    `;
+                }
+
+                if (trainingAgents.length > 0) {
+                    page2HTML += `
+                        <div class="zone-header" style="border-bottom-color: #00a4e4; margin-top: 28px;">
+                            <h3 style="color: #00a4e4; display: flex; align-items: center; gap: 8px;">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg>
+                                Curva de Aprendizaje
+                            </h3>
+                            <span class="zone-count">${trainingAgents.length} Asesores</span>
+                        </div>
+                        <div class="ranking-grid">
+                            ${trainingAgents.map(a => getCardHTML(a)).join('')}
+                        </div>
+                    `;
+                }
+                
+                page2HTML += `</div>`;
+            } else {
+                page2HTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        <h3>¡Excelente Calidad!</h3>
+                        <p>No se encontraron desvíos operativos ni comerciales en este corte.</p>
+                    </div>
+                `;
+            }
+
+            dynamicArea.innerHTML = `
+                <div id="page-1" class="page-content active">
+                    ${page1HTML}
+                </div>
+                <div id="page-2" class="page-content">
+                    ${page2HTML}
+                </div>
+                
+                <div class="report-pagination" data-html2canvas-ignore="true">
+                    <button id="btn-prev-page" class="btn-page" style="display: none;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                        Ver Tablas Principales
+                    </button>
+                    <button id="btn-next-page" class="btn-page">
+                        Ver Auditoría de Calidad
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                    </button>
+                </div>
+            `;
+
+            // LÓGICA DE PAGINACIÓN SIN ANIMACIÓN PARA CAPTURAS PERFECTAS
+            const p1 = document.getElementById('page-1');
+            const p2 = document.getElementById('page-2');
+            const btnPrev = document.getElementById('btn-prev-page');
+            const btnNext = document.getElementById('btn-next-page');
+            const kpiContainer = document.getElementById('global-kpis-container');
+            const mainTitle = document.getElementById('main-title');
+
+            btnNext.addEventListener('click', () => {
+                p1.classList.remove('active');
+                p2.classList.add('active');
+                btnNext.style.display = 'none';
+                btnPrev.style.display = 'flex';
+                kpiContainer.style.display = 'none'; // Oculta KPIs en la Pág 2 para una imagen más limpia
+                mainTitle.innerText = 'Auditoría de Calidad'; 
+            });
+
+            btnPrev.addEventListener('click', () => {
+                p2.classList.remove('active');
+                p1.classList.add('active');
+                btnPrev.style.display = 'none';
+                btnNext.style.display = 'flex';
+                kpiContainer.style.display = 'grid'; // Muestra KPIs en la Pág 1
+                mainTitle.innerText = 'Reporte de Ventas y Calidad';
+            });
+        }
+
+        document.getElementById('btn-update').addEventListener('click', () => {
+            const textSercom = document.getElementById('input-sercom').value;
+            const textTalking = document.getElementById('input-talking').value;
+            const textNuevos = document.getElementById('input-nuevos').value;
+
+            const arrSercom = parseExcelText(textSercom, 'SERCOM');
+            const arrTalking = parseExcelText(textTalking, 'TALKING');
+            
+            const listNuevos = textNuevos.split(',').map(n => n.trim().toLowerCase()).filter(n => n);
+
+            ALL_AGENTS = [...arrSercom, ...arrTalking].map(a => {
+                a.isNew = listNuevos.includes(a.name.toLowerCase());
+                return a;
+            });
+            
+            renderDashboard();
+        });
+
+        document.getElementById('btn-save').addEventListener('click', () => {
+            const dataToSave = {
+                sercom: document.getElementById('input-sercom').value,
+                talking: document.getElementById('input-talking').value,
+                totales: document.getElementById('input-totales').value,
+                cancTotal: document.getElementById('input-canc-total').value,
+                nuevos: document.getElementById('input-nuevos').value,
+                motivos: document.getElementById('input-motivos').value
+            };
+            localStorage.setItem('ventasSuperDashboard', JSON.stringify(dataToSave));
+            alert('¡Datos guardados correctamente! La próxima vez que abras el reporte, esta información se cargará sola.');
+        });
+
+        document.getElementById('btn-clear').addEventListener('click', () => {
+            if(confirm('¿Estás seguro de que querés borrar todas las cajas? Esto también borrará los datos guardados en la memoria.')) {
+                document.getElementById('input-sercom').value = '';
+                document.getElementById('input-talking').value = '';
+                document.getElementById('input-totales').value = '';
+                document.getElementById('input-canc-total').value = '';
+                document.getElementById('input-motivos').value = '';
+                
+                localStorage.removeItem('ventasSuperDashboard');
+                ALL_AGENTS = [];
+                renderDashboard();
+            }
+        });
+
+        // DESCARGA ULTRA HD Y SIN TEXTOS DUPLICADOS
+        document.getElementById('btn-download').addEventListener('click', function() {
+            if(ALL_AGENTS.length === 0) {
+                alert("Primero debes cargar datos y apretar 'Procesar Datos'");
+                return;
+            }
+            html2canvas(document.getElementById('report-container'), { 
+                scale: 4, // Ultra alta resolución garantizada
+                backgroundColor: '#f8fafc',
+                useCORS: true,
+                logging: false
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `Reporte_Ejecutivo_${new Date().getTime()}.png`;
+                link.href = canvas.toDataURL();
+                link.click();
+            });
+        });
+
+        window.onload = () => {
+            const savedData = localStorage.getItem('ventasSuperDashboard');
+            let data = null;
+            if (savedData) {
+                try {
+                    data = JSON.parse(savedData);
+                } catch (e) {
+                    console.error('Error cargando la memoria', e);
+                }
+            }
+
+            if (!data || (!data.sercom && !data.talking)) {
+                data = {
+                    sercom: `Agente	Hs. Prod.	SPH	Prev./Hora	Preventa	Venta	Canc.	% Canc.	Total SG	Conv. SG	% Efec. SG	Conv. Leads	Conv. In	Acum. Ant.	In	RRSS	Canc. MC	%Canc. MC
+Belen Barale	0:00	-	-	-	2	3	0%	-	-	-	-	0	2	0	0	3	100%
+Carla Torres	26:13	2,7	3,0	78	72	20	22%	666	58	9%	33	25	26	0	78	2	10%
+Cynthia Cialzeta	25:01	1,6	1,8	44	40	18	31%	210	39	19%	15	24	22	0	44	7	39%
+Daniela Godoy	24:27	1,5	1,8	45	37	7	16%	299	35	12%	13	22	16	27	18	4	57%
+Florencia Rosta	27:29	1,1	2,5	69	30	14	32%	399	51	13%	38	13	2	11	57	7	50%
+Silvana Aguirre	23:24	2,1	2,9	69	50	21	30%	642	50	8%	38	12	35	1	68	8	38%
+Yemina Miranda	28:35	2,1	3,0	86	60	20	25%	310	36	12%	31	5	25	5	81	11	55%
+Natalia Silva	22:51	0,4	0,9	21	9	-	0%	163	15	9%	6	9	3	16	5	0	0%`,
+                    talking: `Agente	Hs. Prod.	SPH	Prev./Hora	Preventa	Venta	Canc.	% Canc.	Total SG	Conv. SG	% Efec. SG	Conv. Leads	Conv. In	Acum. Ant.	In	RRSS	Canc. MC	%Canc. MC
+Alejandro Pereyra	21:10	0,5	2,2	46	11	11	50%	131	27	21%	26	1	4	0	46	6	55%
+Fernando Obregon	32:14	1,3	2,5	80	42	18	30%	247	50	20%	43	7	25	4	76	12	67%
+Gonzalo Medina	27:37	2,1	2,0	55	57	23	29%	213	30	14%	28	2	51	0	56	13	57%
+Jonathan Avalos	29:17	1,6	2,3	68	46	17	27%	202	40	20%	33	7	23	0	68	10	59%
+Katia Salquilan	29:28	3,2	3,3	97	95	27	22%	616	62	10%	43	19	67	33	65	14	52%
+Luciana Rios	19:47	0,6	2,9	57	12	5	29%	239	39	16%	27	12	3	18	40	3	60%
+Maria Salcedo	25:48	2,8	2,7	69	73	21	22%	497	49	10%	20	29	46	44	25	12	57%
+Yemel Noce	30:49	1,8	1,9	58	56	32	36%	246	27	11%	11	16	48	53	4	15	47%`,
+                    totales: `Total	371:26	1,8	2,5	921	683	257	28%	4.917	593	12%	405	203	398	212	731	127	49%`,
+                    cancTotal: "266",
+                    nuevos: "Natalia Silva",
+                    motivos: "No lo quiere, económico 66\nFuera de zona 47\nSin contacto con cliente 40\nNo confirma la venta 35\nNo corresponde tecnología 22\nCliente duplicado 13\nNo lo quiere, demora 5"
+                };
+            }
+
+            document.getElementById('input-sercom').value = data.sercom || '';
+            document.getElementById('input-talking').value = data.talking || '';
+            document.getElementById('input-totales').value = data.totales || '';
+            document.getElementById('input-canc-total').value = data.cancTotal || '';
+            document.getElementById('input-nuevos').value = data.nuevos || '';
+            document.getElementById('input-motivos').value = data.motivos || '';
+            
+            if (document.getElementById('input-sercom').value || document.getElementById('input-talking').value) {
+                document.getElementById('btn-update').click();
+            }
+        };
+    </script>
+</body>
+</html>
